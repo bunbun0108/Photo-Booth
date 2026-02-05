@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Studio BUN BUN | Cosmic Starfall</title>
+    <style>
+        :root { --bg: #050507; --accent: #ff8da1; --panel: #121214; --space-blue: #0a0a2e; }
+        body, html { margin: 0; padding: 0; height: 100vh; background: var(--bg); font-family: -apple-system, sans-serif; color: white; overflow: hidden; }
+
+        /* --- COSMIC BLUE WELCOME PAGE --- */
+        #welcome-page {
+            position: fixed; inset: 0;
+            background: radial-gradient(circle at center, #0d1b4d 0%, #050507 100%);
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            z-index: 2000; transition: 0.8s; overflow: hidden;
+        }
+
+        .ufo {
+            position: absolute; font-size: 50px; filter: drop-shadow(0 0 15px #00f2ff);
+            animation: ufoFloat 8s infinite ease-in-out; pointer-events: none;
+        }
+        @keyframes ufoFloat {
+            0%, 100% { transform: translate(0, 0) rotate(0deg); }
+            33% { transform: translate(30px, -50px) rotate(10deg); }
+            66% { transform: translate(-20px, 40px) rotate(-10deg); }
+        }
+
+        .planet { position: absolute; border-radius: 50%; pointer-events: none; opacity: 0.8; }
+        .earth {
+            width: 120px; height: 120px; top: 10%; left: 10%;
+            background: radial-gradient(circle at 30% 30%, #4facfe 0%, #00f2fe 100%);
+            box-shadow: 0 0 40px rgba(79, 172, 254, 0.5);
+        }
+        .moon {
+            width: 60px; height: 60px; bottom: 15%; right: 10%;
+            background: radial-gradient(circle at 30% 30%, #e6e6e6, #777);
+            box-shadow: 0 0 20px rgba(255,255,255,0.3);
+        }
+
+        .star-dot {
+            position: absolute; background: white; border-radius: 50%; opacity: 0;
+            pointer-events: none; box-shadow: 0 0 10px white;
+            animation: fly linear infinite;
+        }
+        @keyframes fly {
+            0% { transform: translate(110vw, -10vh) scale(0); opacity: 0; }
+            10% { opacity: 1; }
+            90% { opacity: 1; }
+            100% { transform: translate(-20vw, 110vh) scale(1.8); opacity: 0; }
+        }
+
+        /* --- BOOTH LAYOUT --- */
+        #booth-section { display: none; height: 100vh; grid-template-columns: 320px 1fr 300px; gap: 15px; padding: 15px; box-sizing: border-box; }
+
+        .curtain { 
+            position: absolute; top: 0; width: 51%; height: 100%; z-index: 50; transition: 1.5s cubic-bezier(0.65, 0, 0.35, 1);
+            background: #4a0404; background-image: repeating-linear-gradient(90deg, #4a0404, #6b0707 5%, #3d0303 10%);
+            box-shadow: inset 0 0 80px #000; display: flex; align-items: center; justify-content: center;
+        }
+        .curtain::after { content: "READY TO CLICK PHOTOS"; white-space: pre; text-align: center; font-weight: 900; font-size: 24px; color: #d4af37; text-shadow: 2px 2px 5px #000; }
+        .curtain-left { left: 0; border-right: 3px solid #1a0202; }
+        .curtain-right { right: 0; border-left: 3px solid #1a0202; }
+        .open .curtain-left { transform: translateX(-100%); }
+        .open .curtain-right { transform: translateX(100%); }
+
+        .sidebar { background: var(--panel); border-radius: 25px; padding: 18px; border: 1px solid #222; display: flex; flex-direction: column; gap: 12px; overflow-y: auto; }
+        .main-stage { position: relative; background: #000; border-radius: 30px; border: 5px solid #1c1c1e; overflow: hidden; }
+        #video-feed { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
+
+        .btn-bold { background: white; color: black; border: none; padding: 12px; border-radius: 12px; font-size: 13px; font-weight: 900; cursor: pointer; text-transform: uppercase; transition: 0.2s; }
+        .btn-bold:hover { background: var(--accent); color: white; }
+        .btn-active { background: var(--accent) !important; color: white !important; }
+
+        .theme-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+        .color-dot { width: 100%; aspect-ratio: 1; border-radius: 50%; cursor: pointer; border: 1px solid #333; }
+        .emoji-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+        .emoji-item { background: #222; border-radius: 8px; padding: 8px; text-align: center; cursor: pointer; font-size: 20px; }
+        .emoji-item.active { background: var(--accent); }
+
+        #final-canvas { width: 100%; cursor: crosshair; display: block; border-radius: 10px; }
+        input[type="text"] { background: #222; border: 1px solid #444; color: white; padding: 12px; border-radius: 8px; width: 90%; }
+        #countdown { position: absolute; font-size: 150px; font-weight: 900; z-index: 100; left: 50%; top: 50%; transform: translate(-50%, -50%); display: none; color: white; text-shadow: 0 0 20px rgba(0,0,0,0.5); }
+        
+        .tool-toggle { display: flex; gap: 5px; background: #222; padding: 5px; border-radius: 12px; }
+        .tool-toggle button { flex: 1; font-size: 10px; }
+    </style>
+</head>
+<body>
+
+    <div id="welcome-page">
+        <div class="planet earth"></div>
+        <div class="planet moon"></div>
+        <div class="ufo" style="top: 20%; right: 15%;">🛸</div>
+        <div class="ufo" style="bottom: 25%; left: 15%; animation-delay: -3s;">🛸</div>
+        
+        <div style="z-index: 100; text-align: center;">
+            <h1 style="font-size: 80px; font-weight: 900; margin: 0; letter-spacing: -2px;">STUDIO BUN BUN</h1>
+            <p style="color: #00f2fe; font-weight: 800; letter-spacing: 8px; text-shadow: 0 0 10px #4facfe;">SNS PHOTO BOOTH EDITION📸</p>
+            <button class="btn-bold" onclick="initApp()" style="width:auto; padding: 25px 80px; margin-top: 40px; font-size: 18px; box-shadow: 0 0 30px rgba(0,242,254,0.3);">ENTER STUDIO</button>
+        </div>
+    </div>
+
+    <div id="booth-section">
+        <div class="sidebar">
+            <button id="shutter-btn" class="btn-bold" style="background: #ff3b30; color: white;">📸 CAPTURE</button>
+            <label style="font-size: 10px; font-weight: 900; color: #666;">GRID MODE</label>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 5px;">
+                <button id="mode1" class="btn-bold" onclick="setMode(1)">1 Solo</button>
+                <button id="mode2" class="btn-bold" onclick="setMode(2)">2 Duo</button>
+                <button id="mode3" class="btn-bold btn-active" onclick="setMode(3)">3 Strip</button>
+                <button id="mode6" class="btn-bold" onclick="setMode(6)">6 Grid</button>
+            </div>
+            
+            <label style="font-size: 10px; font-weight: 900; color: #666;">EVENT NAME (BOTTOM)</label>
+            <input type="text" id="footer-text" placeholder="Type text here..." oninput="renderStrip()">
+            
+            <label style="font-size: 10px; font-weight: 900; color: #666;">FRAME COLOR</label>
+            <div class="theme-grid" id="theme-grid"></div>
+            
+            <label style="font-size: 10px; font-weight: 900; color: #666;">DECORATION TOOLS</label>
+            <div class="tool-toggle">
+                <button id="tool-emoji" class="btn-bold btn-active" onclick="setTool('emoji')">STICKERS</button>
+                <button id="tool-text" class="btn-bold" onclick="setTool('text')">CAPTION MODE</button>
+            </div>
+            <div class="emoji-grid" id="emoji-list"></div>
+            
+            <button class="btn-bold" style="background: #34c759; color: white;" onclick="download()">💾 SAVE TO DEVICE</button>
+        </div>
+
+        <div class="main-stage" id="booth-window">
+            <div class="curtain curtain-left"></div>
+            <div class="curtain curtain-right"></div>
+            <video id="video-feed" autoplay playsinline></video>
+            <div id="countdown">3</div>
+        </div>
+
+        <div class="sidebar">
+            <label style="font-weight: 900; font-size: 12px; color: #888; text-align: center;">PHOTO STRIPS</label>
+            <div style="flex-grow: 1; overflow-y: auto; background: #000; border-radius: 15px; padding: 10px;">
+                <canvas id="final-canvas"></canvas>
+            </div>
+            <p id="instruction-text" style="font-size: 9px; color: #aaa; text-align: center; margin-top: 5px; text-transform: uppercase; font-weight: bold;">Tap preview to place sticker</p>
+        </div>
+    </div>
+
+    <script>
+        const welcome = document.getElementById('welcome-page');
+        for(let i=0; i<60; i++) {
+            const star = document.createElement('div'); star.className = 'star-dot';
+            const size = Math.random() * 4 + 1; star.style.width = size + 'px'; star.style.height = size + 'px';
+            star.style.left = Math.random() * 100 + 'vw'; star.style.top = Math.random() * 100 + 'vh';
+            star.style.animationDuration = (Math.random() * 1.5 + 1.5) + 's';
+            star.style.animationDelay = (Math.random() * 5) + 's'; welcome.appendChild(star);
+        }
+
+        const themes = ['#ffffff', '#f5ebe0', '#e3d5ca', '#d5bdaf', '#edede9', '#ffccd5', '#ff8da1', '#ffafcc', '#bde0fe', '#a2d2ff', '#1a1a1a', '#2c2c2e', '#001219', '#005f73', '#ae2012'];
+        const emojis = ["🎀", "🧸", "⭐", "🌸", "🤍", "✨", "🦋", "🍒", "🍀", "🍭", "🐾", "🍓","🍊","🐎","🧊","🔩","🙉","💖","💋","👃🏼"];
+        let selectedEmoji = "🎀", bgColor = "white", photos = [], gridMode = 3, activeTool = 'emoji';
+
+        const grid = document.getElementById('theme-grid');
+        themes.forEach(c => {
+            const dot = document.createElement('div'); dot.className = 'color-dot'; dot.style.background = c;
+            dot.onclick = () => { bgColor = c; renderStrip(); }; grid.appendChild(dot);
+        });
+
+        const eList = document.getElementById('emoji-list');
+        emojis.forEach(e => {
+            const item = document.createElement('div'); item.className = 'emoji-item'; item.innerText = e;
+            item.onclick = () => { 
+                setTool('emoji');
+                document.querySelectorAll('.emoji-item').forEach(x => x.classList.remove('active')); 
+                item.classList.add('active'); selectedEmoji = e; 
+            };
+            eList.appendChild(item);
+        });
+
+        function setTool(tool) {
+            activeTool = tool;
+            document.getElementById('tool-emoji').classList.toggle('btn-active', tool === 'emoji');
+            document.getElementById('tool-text').classList.toggle('btn-active', tool === 'text');
+            document.getElementById('instruction-text').innerText = tool === 'emoji' ? "Tap preview to place sticker" : "Tap a photo to add a caption";
+        }
+
+        async function initApp() {
+            try {
+                const s = await navigator.mediaDevices.getUserMedia({ video: true });
+                document.getElementById('video-feed').srcObject = s;
+                welcome.style.opacity = '0';
+                setTimeout(() => { 
+                    welcome.style.display = 'none'; 
+                    document.getElementById('booth-section').style.display = 'grid'; 
+                }, 500);
+            } catch (err) {
+                alert("Camera Access Denied!");
+            }
+        }
+
+        function setMode(m) {
+            gridMode = m;
+            document.getElementById('mode1').classList.toggle('btn-active', m === 1);
+            document.getElementById('mode2').classList.toggle('btn-active', m === 2);
+            document.getElementById('mode3').classList.toggle('btn-active', m === 3);
+            document.getElementById('mode6').classList.toggle('btn-active', m === 6);
+            if (photos.length > 0) renderStrip();
+        }
+
+        document.getElementById('shutter-btn').onclick = async () => {
+            photos = []; 
+            const win = document.getElementById('booth-window');
+            win.classList.add('open'); 
+            await new Promise(r => setTimeout(r, 1600));
+
+            for(let i=0; i < gridMode; i++) {
+                await runCount();
+                const v = document.getElementById('video-feed');
+                const c = document.createElement('canvas'); 
+                c.width = v.videoWidth; c.height = v.videoHeight;
+                const ctx = c.getContext('2d'); 
+                ctx.translate(c.width, 0); ctx.scale(-1, 1); 
+                ctx.drawImage(v, 0, 0);
+                photos.push(c.toDataURL('image/png'));
+                win.style.opacity = '0.4'; setTimeout(() => win.style.opacity = '1', 100);
+            }
+            win.classList.remove('open'); 
+            renderStrip();
+        };
+
+        function runCount() {
+            return new Promise(res => {
+                let count = 3; 
+                const el = document.getElementById('countdown'); el.style.display = 'block';
+                const t = setInterval(() => { 
+                    el.innerText = count; 
+                    if(count === 0) { clearInterval(t); el.style.display = 'none'; res(); } 
+                    count--; 
+                }, 700);
+            });
+        }
+
+        // --- UPDATED RENDER LOGIC ---
+        async function renderStrip() {
+            if (photos.length === 0) return;
+            const canvas = document.getElementById('final-canvas'); 
+            const ctx = canvas.getContext('2d');
+            const w = 600, h = 450, p = 50; 
+            const footerVal = document.getElementById('footer-text').value || "STUDIO BUN BUN";
+
+            // Determine dimensions based on gridMode
+            if (gridMode === 6) { 
+                canvas.width = (w*2) + (p*3); 
+                canvas.height = (h*3) + (p*4) + 80; 
+            } else { 
+                // Modes 1, 2, and 3 use a single vertical column
+                canvas.width = w + (p*2); 
+                canvas.height = (h * gridMode) + (p * (gridMode + 1)) + 80; 
+            }
+            
+            ctx.fillStyle = bgColor; 
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            const imagePromises = photos.map(src => {
+                return new Promise(resolve => {
+                    const img = new Image();
+                    img.onload = () => resolve(img);
+                    img.src = src;
+                });
+            });
+
+            const loadedImages = await Promise.all(imagePromises);
+            loadedImages.forEach((img, i) => {
+                let col, row;
+                if (gridMode === 6) {
+                    col = i % 2;
+                    row = Math.floor(i / 2);
+                } else {
+                    col = 0;
+                    row = i;
+                }
+                ctx.drawImage(img, p + (col*(w+p)), p + (row*(h+p)), w, h);
+            });
+
+            ctx.fillStyle = (bgColor === '#1a1a1a' || bgColor === '#001219' || bgColor === '#2c2c2e') ? "white" : "black";
+            ctx.font = "bold 40px Arial"; 
+            ctx.textAlign = "center";
+            ctx.fillText(footerVal, canvas.width/2, canvas.height - 40);
+        }
+
+        document.getElementById('final-canvas').onclick = function(e) {
+            const rect = this.getBoundingClientRect();
+            const x = (e.clientX - rect.left) * (this.width / rect.width);
+            const y = (e.clientY - rect.top) * (this.height / rect.height);
+            const ctx = this.getContext('2d'); 
+
+            if(activeTool === 'emoji') {
+                ctx.font = "50px Arial"; 
+                ctx.textAlign = "center"; 
+                ctx.fillText(selectedEmoji, x, y);
+            } else {
+                const caption = prompt("Enter caption for this photo:");
+                if(caption) {
+                    ctx.fillStyle = (bgColor === '#1a1a1a' || bgColor === '#001219' || bgColor === '#2c2c2e') ? "white" : "black";
+                    ctx.font = "italic bold 30px Arial";
+                    ctx.textAlign = "center";
+                    ctx.shadowColor = "rgba(0,0,0,0.3)";
+                    ctx.shadowBlur = 4;
+                    ctx.fillText(caption, x, y);
+                    ctx.shadowBlur = 0;
+                }
+            }
+        };
+
+        function download() {
+            const link = document.createElement('a'); 
+            link.download = `STUDIO-BUN-BUN.png`;
+            link.href = document.getElementById('final-canvas').toDataURL('image/png'); 
+            link.click();
+        }
+    </script>
+</body>
+</html>
